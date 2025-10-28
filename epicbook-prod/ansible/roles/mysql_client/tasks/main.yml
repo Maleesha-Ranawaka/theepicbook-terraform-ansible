@@ -1,0 +1,6 @@
+- name: Install MySQL client
+  apt:
+    name: mysql-client
+    state: present
+    update_cache: yes
+  become: true

@@ -1,0 +1,11 @@
+- name: Setup system
+  hosts: web
+  become: true
+  roles:
+    - common
+    - nginx
+    - git
+    - nodejs
+    - mysql_client
+    - mysql_server
+    - epicbook

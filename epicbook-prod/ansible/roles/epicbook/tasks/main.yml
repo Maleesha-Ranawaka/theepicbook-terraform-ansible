@@ -1,0 +1,99 @@
+- name: Clone EpicBook repository
+  git:
+    repo: 'https://github.com/pravinmishraaws/theepicbook.git'
+    dest: /home/azureuser/theepicbook
+    version: main
+  become: true
+  become_user: azureuser
+
+- name: Run npm install
+  command: npm install
+  args:
+    chdir: /home/azureuser/theepicbook
+  become: true
+  become_user: azureuser
+
+- name: Set MySQL root password
+  mysql_user:
+    name: root
+    host: localhost
+    password: root
+    login_user: root
+    login_password: ''
+    check_implicit_admin: yes
+    auth_plugin: mysql_native_password
+    state: present
+  become: true
+  ignore_errors: true
+  failed_when: false
+
+- name: Create database 'bookstore'
+  become: true
+  mysql_db:
+    login_user: root
+    login_password: root
+    name: bookstore
+    state: present
+
+- name: Create database config file
+  become: true
+  become_user: azureuser
+  copy:
+    dest: /home/azureuser/theepicbook/config/config.json
+    content: |
+      {
+        "development": {
+          "username": "root",
+          "password": "root",
+          "database": "bookstore",
+          "host": "127.0.0.1",
+          "dialect": "mysql",
+          "port": 3306
+        },
+        "test": {
+          "username": "root",
+          "password": "root",
+          "database": "database_test",
+          "host": "127.0.0.1",
+          "dialect": "mysql",
+          "port": 3306
+        },
+        "production": {
+          "use_env_variable": "JAWSDB_URL",
+          "dialect": "mysql",
+          "port": 3306
+        }
+      }
+
+- name: Import DB schema SQL
+  become: true
+  shell: mysql -u root -proot bookstore < /home/azureuser/theepicbook/db/BuyTheBook_Schema.sql
+  args:
+    creates: /tmp/schema_import
+  register: schema_import
+  ignore_errors: true
+
+- name: Import author seed SQL
+  become: true
+  shell: mysql -u root -proot bookstore < /home/azureuser/theepicbook/db/author_seed.sql
+  args:
+    creates: /tmp/author_seed_import
+  register: author_seed_import
+  ignore_errors: true
+
+- name: Import books seed SQL
+  become: true
+  shell: mysql -u root -proot bookstore < /home/azureuser/theepicbook/db/books_seed.sql
+  args:
+    creates: /tmp/books_seed_import
+  register: books_seed_import
+  ignore_errors: true
+
+- name: Clone build directory if needed & start app
+  become: true
+  become_user: azureuser
+  shell: nohup node /home/azureuser/theepicbook/server.js > /dev/null 2>&1 &
+  args:
+    creates: /tmp/app_started
+  register: app_start
+  ignore_errors: true
